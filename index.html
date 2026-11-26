@@ -43,7 +43,7 @@ body.full-on { overflow: hidden; }
 .hint.toast.gone { opacity: 0; }
 .hint.toast { pointer-events: none; }
 @media (max-height: 520px) { .controls.floating { right: auto; background: none; padding-top: 0; } .controls.floating button { padding: 7px 10px; font-size: 13px; } .sheet.full .zoombar { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); } }
-.z0 .lab, .z0 .banner { display: none; }
+.z0 .banner { display: none; }
 .z0 .place, .z0 .trail, .z0 .place *, .z0 .trail * { pointer-events: none !important; }   /* overview: a tap zooms in instead */
 .hint .touch { display: none; }
 @media (hover: none) { .hint .touch { display: inline; } .hint .desk { display: none; } }
@@ -116,8 +116,8 @@ button:focus-visible { outline: 3px solid rgba(232,214,171,.6); outline-offset: 
 .pt { font: 3.4px var(--label); fill: var(--ink); paint-order: stroke; stroke: var(--parch); stroke-width: .9px; stroke-linejoin: round; }
 .rg { font: 5px var(--label); fill: var(--ink-soft); letter-spacing: 1.2px; paint-order: stroke; stroke: var(--parch); stroke-width: 1.2px; }
 .lbl, .street { font: italic 3.1px var(--text); fill: var(--ink-soft); letter-spacing: .25px; paint-order: stroke; stroke: var(--parch); stroke-width: .9px; }
-.street { font-size: 2.7px; display: none; }
-.z3 .street { display: inline; }
+.street { font-size: 2.7px; }
+.names-layer { pointer-events: none; }
 .place { cursor: help; outline: none; }
 .rg { pointer-events: none; }
 .place:hover .pt, .place.active .pt, .place:focus-visible .pt { fill: var(--wax); }
@@ -126,10 +126,6 @@ button:focus-visible { outline: 3px solid rgba(232,214,171,.6); outline-offset: 
 .icon { display: none; pointer-events: none; }
 .z2 .place.d2 .icon, .z3 .place.d3 .icon { display: inline; }
 .z2 .place.d2 .dot, .z3 .place.d3 .dot { display: none; }
-.lab.l2, .lab.l3 { display: none; }
-.z2 .lab.l2, .z3 .lab.l3 { display: inline; }
-.z2 .place.d2 .lab.s, .z3 .place.d3 .lab.s { transform: translateX(3.6px); }
-.z2 .place.d2 .lab.e, .z3 .place.d3 .lab.e { transform: translateX(-3.6px); }
 .icon * { stroke: var(--ink); stroke-width: .5; stroke-linejoin: round; stroke-linecap: round; }
 .foot use { fill: var(--ink); }
 .trail .hit { stroke: transparent; stroke-width: 20px; fill: none; pointer-events: stroke; cursor: help; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -209,12 +205,8 @@ const REPLIES = [
   'Mr Prongs says the password is not “password”. Or “qwerty”. Or “1234”. Honestly.',
   'Mr Wormtail regrets to inform the reader that the map does not log in with Diia. Words only.',
   'Mr Padfoot has sent the reader a voice message. It is eleven minutes long. It says: wrong words.',
-  'Mr Moony has saved this attempt to the cloud. The cloud is Hagrid’s hut. It is already lost.',
   'The map is experiencing a power outage. Just kidding: Hogwarts has no electricity. Try again.',
-  'Mr Prongs suspects the reader asked a robot. He suggests asking Hermione instead.',
   'Mr Wormtail has left the chat.',
-  'Mr Padfoot reminds the reader that this is a map, not Tinder. Swiping will not help.',
-  'Mr Moony has sent this attempt by Nova Poshta. It will arrive tomorrow. Probably.',
   { riddle: true, text: 'Harry? Is that you? You look… different. Older. Ukrainian. Never mind, carry on.' },
 ];
 const HINT = 'Mr Moony, feeling generous, asks: did you mean “I solemnly swear that I am up to no good”?';
@@ -223,7 +215,7 @@ function nextReply(n) { if (n === 0) return FIRST; if (n % 6 === 5) return HINT;
 // name label per place: [first zoom level, anchor s(tart)/e(nd)/m(iddle), dx, dy, icon]
 const WEB = {
   'Music & Drama Theatre': [2, 'e', -2, 1, 'theatre'], 'Lebedynka: Swan Lake': [1, 'e', -2, 1.2, 'swan'], 'Hydropark': [1, 'e', -2, 1.2, 'broom'],
-  'Amber Museum': [2, 'e', -2, 1, 'gem'], 'HOGSMEADE': [1, 'm', 0, -7], 'Three Elephants pub': [3, 's', 2, -.5, 'mug'],
+  'Amber Museum': [2, 'e', -2, 1, 'gem'], 'Three Elephants pub': [3, 's', 2, -.5, 'mug'],
   'Lviv Chocolate Workshop': [3, 'e', -2, 1.2, 'choc'], 'Rivne Confectionery Factory': [2, 'e', -2, 1, 'sweet'], 'Zlata Plaza': [3, 's', 2, .6, 'bag'],
   'Regional Library': [3, 's', 2, 1.4, 'book'], 'Rechovyi Market': [2, 'e', -2, 1, 'market'], '“Hogwarts” café': [2, 's', 2, 1.2, 'tower'],
   'Grabnyk Park': [1, 's', 2, -1.2, 'willow'], 'Pokrovsky Cathedral': [2, 's', 2, 1, 'domes'], '“I ❤ Rivne” sign': [3, 's', 2, 1.6, 'heart'],
@@ -237,7 +229,7 @@ const stage = $('#stage'), sheet = $('#sheet'), mapEl = $('#map'), cover = $('#c
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let DATA = null, SVG = null, state = 'closed', replyN = 0, rafs = [], replyTimer = 0;
 const V = { x: 0, y: 0, k: 1 };
-const scaled = [], trails = [];
+const scaled = [], trails = [], LABELS = [], STREETS = [], REGIONS = [];
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -329,33 +321,44 @@ function buildMap(d) {
 
   // labels that keep their size on screen while the map zooms (registered in `scaled`)
   const fixedG = (x, y, rot, parent, cls) => { const g = el('g', cls ? { class: cls } : {}, parent); scaled.push({ el: g, x, y, rot }); return g; };
-  const streetsG = el('g', {}, body);
-  for (const s of d.streets) { const g = fixedG(s.x, s.y, s.rot, streetsG, 'street'); const t = el('text', { 'text-anchor': 'middle', y: -.6 }, g); t.textContent = s.text; }
   for (const l of d.labels) { const g = fixedG(l.x, l.y, l.rot, body); const t = el('text', { class: 'lbl' }, g); t.textContent = l.text; }
 
   // places
-  const labelsG = el('g', {}, body);                  // names: under the footprints, so a trail always wins
+  const labelsG = el('g', {}, body);                  // name hit areas: under the footprints, so a trail always wins
   const trailsG = el('g', { id: 'trails' }, body);
   d.trails.forEach((t) => trails.push(makeTrail(t, trailsG)));
   const dotsG = el('g', {}, body);                    // dots and sketches: over the footprints, so a place stays tappable
+  const top = el('g', { class: 'names-layer' }, body); // every name is drawn last, so no mark ever covers it
+  const streetTop = el('g', {}, top), labelTop = el('g', {}, top), bannerTop = el('g', {}, top);
+  for (const st of d.streets) {
+    const g = fixedG(st.x, st.y, st.rot, streetTop, 'street');
+    const t = el('text', { 'text-anchor': 'middle', y: -.6 }, g); t.textContent = st.text;
+    STREETS.push({ x: st.x, y: st.y, rot: st.rot, g, t, w: 0 });
+  }
   for (const p of d.places) {
     const [z, anchor, dx, dy, icon] = WEB[p.title] || [2, 's', 2, 1];
     const cls = `place d${Math.max(2, z)}`;
+    if (p.region) {
+      const g = el('g', { class: cls }, labelTop), f = fixedG(p.x, p.y, 0, g);
+      const t = el('text', { x: dx, y: dy, class: 'rg', 'text-anchor': 'middle' }, f); t.textContent = p.title;
+      REGIONS.push({ p, t, dy });
+      continue;
+    }
     const gl = el('g', { class: cls }, labelsG), fl = fixedG(p.x, p.y, 0, gl);
-    if (p.region) { const t = el('text', { x: dx, y: dy, class: 'rg', 'text-anchor': 'middle' }, fl); t.textContent = p.title; continue; }
-    const lab = el('g', { class: `lab l${z} ${anchor}` }, fl);
-    const ta = anchor === 'e' ? 'end' : anchor === 'm' ? 'middle' : 'start';
-    const t = el('text', { x: dx, y: dy, class: 'pt', 'text-anchor': ta }, lab); t.textContent = p.title;
-    const w = p.title.length * 1.95 + 2;
-    el('rect', { x: anchor === 'e' ? dx - w : dx - 1, y: dy - 3.2, width: w, height: 4.2, class: 'hit' }, lab);
+    const hit = el('rect', { class: 'hit' }, fl);
+    const gv = el('g', { class: cls }, labelTop), fv = fixedG(p.x, p.y, 0, gv);
+    const t = el('text', { class: 'pt' }, fv); t.textContent = p.title;
     const gd = el('g', { class: cls, tabindex: 0, 'aria-label': p.title }, dotsG), fd = fixedG(p.x, p.y, 0, gd);
     el('circle', { r: 1, class: 'dot' }, fd);
     el('circle', { r: 2, class: 'hit' }, fd);
     if (icon) el('use', { href: '#i-' + icon, x: -4.3, y: -4.3, width: 8.6, height: 8.6, class: 'icon' }, fd);
-    const pair = [gl, gd];
-    hoverable(gl, p.title, p.note, () => pair.forEach((g) => g.classList.add('active')), () => pair.forEach((g) => g.classList.remove('active')));
-    hoverable(gd, p.title, p.note, () => pair.forEach((g) => g.classList.add('active')), () => pair.forEach((g) => g.classList.remove('active')));
+    const trio = [gl, gv, gd];
+    const on = () => trio.forEach((g) => g.classList.add('active')), off = () => trio.forEach((g) => g.classList.remove('active'));
+    hoverable(gl, p.title, p.note, on, off);
+    hoverable(gd, p.title, p.note, on, off);
+    LABELS.push({ p, z, d: Math.max(2, z), pref: anchor, icon: !!icon, t, hit, gv, gl, w: 0 });
   }
+  trails.forEach((tr) => bannerTop.appendChild(tr.banner));
 
   // cartouche, Klevan arrow, compass, frame (these zoom with the paper)
   const deco = el('g', {}, ink);
@@ -393,7 +396,7 @@ function buildMap(d) {
 const KIND = { boots: ['f-boots', 1.45, 3.1], small: ['f-boots', 1.05, 2.4], big: ['f-boots', 1.9, 4.1], paws: ['f-paws', 1.4, 3.1], cat: ['f-paws', .95, 2.2], talons: ['f-talons', 1.3, 2.9] };
 function makeTrail(t, parent) {
   const [sym, sc, step] = KIND[t.kind] || KIND.boots;
-  const g = el('g', { class: 'trail' }, parent);
+  const g = el('g', { class: 'trail', 'data-name': t.name }, parent);
   const pts = t.pts, steps = [];
   let carry = 0, n = 0;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -450,7 +453,66 @@ function applyView() {
   const s = V.s.toFixed(4);
   for (const o of scaled) o.el.setAttribute('transform', `translate(${o.x},${o.y})${o.rot ? ` rotate(${o.rot})` : ''} scale(${s})`);
   placeFeet(); trails.forEach((tr) => tr.head >= 0 && placeBanner(tr));
+  placeLabels();
   SVG.classList.toggle('z0', ek < .5); SVG.classList.toggle('z2', ek >= 1.8); SVG.classList.toggle('z3', ek >= 2.8);
+}
+// ---------- names never sit on a mark or on each other: each tries right, left, below, above, or waits for a closer zoom ----------
+let placedAt = null;
+function measure() {   // hidden text measures 0 wide, so show everything for a moment
+  for (const L of LABELS) { L.gv.style.display = ''; L.w = L.t.getBBox().width; }
+  for (const S of STREETS) { S.g.style.display = ''; S.w = S.t.getBBox().width; }
+  for (const G of REGIONS) G.w = G.t.getBBox().width;
+}
+const hitBox = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+function placeLabels() {
+  if (!SVG || !DATA) return;
+  const ek = V.ek, s = V.s, lvl = ek < .5 ? 0 : ek >= 2.8 ? 3 : ek >= 1.8 ? 2 : 1;
+  if (placedAt && placedAt.lvl === lvl && Math.abs(placedAt.ek - ek) / ek < .04) return;
+  placedAt = { lvl, ek };
+  if (!LABELS.length || !LABELS[0].w) measure();
+  const { W, H, M } = DATA, frame = [M + 1, M + 1, W - M - 1, H - M - 1];
+  const inside = (b) => b[0] >= frame[0] && b[2] <= frame[2] && b[1] >= frame[1] && b[3] <= frame[3];
+  const marks = [], taken = [];
+  for (const L of LABELS) {                          // every visible mark is an obstacle, own mark included
+    const big = L.icon && lvl >= L.d, R = (big ? 4.3 : 1.3) * s;
+    L.R = big ? 4.3 : 1.3;
+    if (lvl) marks.push([L.p.x - R, L.p.y - R, L.p.x + R, L.p.y + R]);
+  }
+  taken.push([W - M - 96, M + 5, W - M - 4, M + 45], [M + 5, H - M - 33, M + 27, H - M - 9], [M + 4, M + 30, M + 70, M + 46]);  // cartouche, compass, Klevan arrow
+  for (const G of REGIONS) { const b = [G.p.x - G.w / 2 * s, G.p.y + (G.dy - 4) * s, G.p.x + G.w / 2 * s, G.p.y + (G.dy + 1) * s]; if (lvl) taken.push(b); }
+  const order = [...LABELS].sort((a, b) => a.z - b.z);
+  for (const L of order) {
+    let best = null;
+    if (lvl && lvl >= L.z) {
+      const R = L.R, w = L.w, cands = { s: [R + .8, 1.15, 'start'], e: [-(R + .8), 1.15, 'end'], b: [0, R + .6 + 3.1, 'middle'], a: [0, -(R + .5) - 1.1, 'middle'] };
+      const seq = L.pref === 'e' ? 'esba' : L.pref === 'm' ? 'abse' : 'seba';
+      for (const k of seq) {
+        const [x, by, anchor] = cands[k];
+        const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+        const box = [L.p.x + (x0 - .3) * s, L.p.y + (by - 3.1) * s, L.p.x + (x0 + w + .3) * s, L.p.y + (by + 1.1) * s];   // the full line box, ascenders and descenders
+        if (!inside(box) || marks.some((m) => hitBox(box, m)) || taken.some((t) => hitBox(box, t))) continue;
+        best = { x, by, anchor, x0, box }; break;
+      }
+    }
+    const show = !!best;
+    L.gv.style.display = L.gl.style.display = show ? '' : 'none';
+    if (show) {
+      taken.push(best.box);
+      L.t.setAttribute('x', best.x); L.t.setAttribute('y', best.by); L.t.setAttribute('text-anchor', best.anchor);
+      Object.entries({ x: best.x0 - .6, y: best.by - 3, width: L.w + 1.2, height: 4.2 }).forEach(([k, v]) => L.hit.setAttribute(k, v));
+    }
+  }
+  for (const S of STREETS) {                         // street names last: they give way to everything
+    let show = lvl >= 3;
+    if (show) {
+      const a = S.rot * Math.PI / 180, hw = (S.w / 2 + .4) * s, hh = 2.1 * s, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+      const cx = S.x + 1.5 * s * Math.sin(a), cy = S.y - 1.5 * s * Math.cos(a);   // the line's middle sits above the baseline, turned with the text
+      const ex = hw * c + hh * sn, ey = hw * sn + hh * c, box = [cx - ex, cy - ey, cx + ex, cy + ey];
+      show = inside(box) && !marks.some((m) => hitBox(box, m)) && !taken.some((t) => hitBox(box, t));
+      if (show) taken.push(box);
+    }
+    S.g.style.display = show ? '' : 'none';
+  }
 }
 let pending = false;
 const requestView = () => { if (pending) return; pending = true; const run = () => { if (!pending) return; pending = false; applyView(); }; requestAnimationFrame(run); setTimeout(run, 60); };
@@ -615,10 +677,10 @@ $('#whisper').addEventListener('click', async () => {
   $('#oathForm').requestSubmit();
 });
 $('#managed').addEventListener('click', close);
-$('#names').addEventListener('click', () => { const on = SVG.querySelector('#trails').classList.toggle('names'); $('#names').textContent = on ? 'Hide names' : 'Show all names'; });
+$('#names').addEventListener('click', () => { const on = SVG.classList.toggle('names'); $('#names').textContent = on ? 'Hide names' : 'Show all names'; });
 
 layoutNow();
-fetch('map.json').then((r) => r.json()).then((d) => { DATA = d; buildMap(d); }).catch(() => {
+fetch('map.json').then((r) => r.json()).then((d) => { DATA = d; buildMap(d); document.fonts && document.fonts.ready.then(() => { measure(); placedAt = null; placeLabels(); }); }).catch(() => {
   $('.oath label').textContent = 'The map could not be loaded. Reload the page to try again.';
 });
 })();
