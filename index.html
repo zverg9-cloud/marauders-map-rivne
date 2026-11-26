@@ -510,6 +510,10 @@ async function open() {
   await spreadInk(1);
   state = 'open'; $('#openControls').hidden = false; $('#hint').hidden = false; $('#zoombar').hidden = false;
   if (reduced) showAllSteps(); else rafs.push(requestAnimationFrame(tick));
+  if (innerWidth < 700) {   // phones open on the centre of town; ALL shows the whole map
+    const r = SVG.getBoundingClientRect();
+    animateTo(2, r.left + 125 / DATA.W * r.width, r.top + 92 / DATA.H * r.height);
+  }
 }
 async function close() {
   if (state !== 'open') return;
