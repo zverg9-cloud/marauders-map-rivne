@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>The Marauder’s Map of Rivne</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23e8d6ab'/%3E%3Cpath d='M3 12 L6 4 L8 9 L10 4 L13 12' fill='none' stroke='%232a180a' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Rouge+Script&display=swap">
+<style>
+/* A dark desk with one parchment sheet. Folded in three, it opens on the oath; then ink spreads,
+   footprints wander, and zooming in brings out sketches, more places and street names. One look only. */
+:root {
+  --desk: #1d140e; --desk-2: #2b1d13;
+  --parch: #e8d6ab; --parch-2: #d9c08b; --parch-edge: #b8955a; --scrap: #efe0bb;
+  --ink: #2a180a; --ink-soft: #5b3a1e; --wax: #8e1b14;
+  --display: "Rouge Script", "Apple Chancery", cursive;
+  --label: "IM Fell English SC", Georgia, serif;
+  --text: "IM Fell English", Georgia, serif;
+  --cardW: 300px; --cs: 1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+[hidden] { display: none !important; }
+body {
+  background: radial-gradient(ellipse at 50% 35%, var(--desk-2), var(--desk) 70%) fixed;
+  color: var(--parch); font-family: var(--text);
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
+}
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.stage { position: relative; width: 100%; min-width: 0; transition: height 1.25s cubic-bezier(.3,1.1,.45,1); }
+.sheet { position: absolute; top: 0; perspective: 2600px; }
+
+/* the map */
+#map { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; visibility: hidden;
+  background:
+    radial-gradient(ellipse at 15% 20%, rgba(140,95,40,.22), transparent 45%),
+    radial-gradient(ellipse at 85% 80%, rgba(130,90,40,.25), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,250,235,.35), transparent 65%), var(--parch);
+  box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 60px rgba(120,80,30,.35); }
+#map.on { visibility: visible; }
+#map svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#map svg.dragging { cursor: grabbing; }
+.crease { position: absolute; top: 0; bottom: 0; width: 2px; background: linear-gradient(90deg, rgba(90,60,25,.16), rgba(255,250,230,.22)); pointer-events: none; }
+.zoombar { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.zoombar button { width: 36px; height: 36px; padding: 0; font: 20px/1 var(--label); border-radius: 4px; background: rgba(239,224,187,.92); color: var(--ink); border: 1px solid var(--ink-soft); }
+.zoombar button.fit { font-size: 12px; }
+
+/* folding panels */
+.panels { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; transform-origin: 50% 0; transition: transform 1.25s cubic-bezier(.3,1.1,.45,1); }
+.sheet.closed .panels { transform: scale(var(--cs)); }
+.panel { position: absolute; top: 0; bottom: 0; width: calc(100% / 3); transform-style: preserve-3d; transition: transform 1.25s cubic-bezier(.3,1.35,.45,1); }
+.panel.l { left: 0; transform-origin: 100% 50%; }
+.panel.c { left: calc(100% / 3); }
+.panel.r { left: calc(200% / 3); transform-origin: 0% 50%; }
+.closed .panel.l { transform: rotateY(180deg) translateZ(-1px); }
+.closed .panel.r { transform: rotateY(-180deg) translateZ(-3px); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 4px; }
+.face.front { background: radial-gradient(ellipse at 30% 30%, rgba(255,250,235,.35), transparent 60%), var(--parch); box-shadow: inset 0 0 40px rgba(120,80,30,.3); }
+.face.back { transform: rotateY(180deg); background:
+    radial-gradient(ellipse at 70% 20%, rgba(255,245,220,.25), transparent 55%),
+    radial-gradient(ellipse at 20% 85%, rgba(110,70,25,.35), transparent 55%), var(--parch-2);
+  box-shadow: inset 0 0 50px rgba(100,65,25,.45), 0 10px 30px rgba(0,0,0,.45); }
+.cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--ink); padding: 8%; gap: calc(var(--cardW) * .02); }
+.cover .ink { opacity: 0; filter: blur(5px); transition: opacity 1.4s ease, filter 1.4s ease; }
+.cover.inked .ink { opacity: 1; filter: blur(0); }
+.cover.inked .ink:nth-child(2) { transition-delay: .6s; } .cover.inked .ink:nth-child(3) { transition-delay: 1.2s; } .cover.inked .ink:nth-child(4) { transition-delay: 1.9s; }
+.cover .small { font: italic calc(var(--cardW) * .058)/1.25 var(--text); }
+.cover .big { font: calc(var(--cardW) * .135)/1.05 var(--display); }
+.cover .sub { font: calc(var(--cardW) * .048)/1.3 var(--label); letter-spacing: .12em; }
+.reply { position: absolute; left: 9%; right: 9%; bottom: 6%; font: italic calc(var(--cardW) * .052)/1.35 var(--text); color: var(--ink); text-align: center; transition: opacity .9s; }
+.reply.gone { opacity: 0; }
+.reply span { opacity: 0; animation: write .55s ease-out forwards; }
+@keyframes write { from { opacity: 0; filter: blur(2.5px); } to { opacity: 1; filter: blur(0); } }
+
+/* oath + controls */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; max-width: 100%; }
+.oath { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 100%; }
+.oath label { font: italic 17px var(--text); color: var(--parch); opacity: .85; width: 100%; text-align: center; }
+#oathInput { font: 22px var(--display); width: min(520px, 100%); padding: 8px 14px; border-radius: 4px; border: 1px solid var(--parch-edge);
+  background: rgba(232,214,171,.08); color: var(--parch); outline: none; }
+#oathInput:focus-visible { border-color: var(--parch); box-shadow: 0 0 0 3px rgba(232,214,171,.25); }
+button { font: 15px var(--label); letter-spacing: .06em; padding: 9px 16px; border-radius: 4px; cursor: pointer; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); touch-action: manipulation; }
+button.ghost { background: transparent; color: var(--parch); }
+button:focus-visible { outline: 3px solid rgba(232,214,171,.6); outline-offset: 2px; }
+.hint { font: italic 14px/1.4 var(--text); color: var(--parch); opacity: .7; text-align: center; max-width: 62ch; margin: 0; }
+
+/* map text and level of detail: z2 from 1.8x, z3 from 2.8x */
+.pt { font: 3.4px var(--label); fill: var(--ink); paint-order: stroke; stroke: var(--parch); stroke-width: .9px; stroke-linejoin: round; }
+.rg { font: 5px var(--label); fill: var(--ink-soft); letter-spacing: 1.2px; paint-order: stroke; stroke: var(--parch); stroke-width: 1.2px; }
+.lbl, .street { font: italic 3.1px var(--text); fill: var(--ink-soft); letter-spacing: .25px; paint-order: stroke; stroke: var(--parch); stroke-width: .9px; }
+.street { font-size: 2.7px; display: none; }
+.z3 .street { display: inline; }
+.place { cursor: help; outline: none; }
+.place:hover .pt, .place.active .pt, .place:focus-visible .pt { fill: var(--wax); }
+.hit { fill: transparent; }
+.dot { fill: var(--ink); }
+.icon { display: none; }
+.z2 .place.d2 .icon, .z3 .place.d3 .icon { display: inline; }
+.z2 .place.d2 .dot, .z3 .place.d3 .dot { display: none; }
+.lab.l2, .lab.l3 { display: none; }
+.z2 .lab.l2, .z3 .lab.l3 { display: inline; }
+.z2 .place.d2 .lab.s, .z3 .place.d3 .lab.s { transform: translateX(3.6px); }
+.z2 .place.d2 .lab.e, .z3 .place.d3 .lab.e { transform: translateX(-3.6px); }
+.icon * { stroke: var(--ink); stroke-width: .5; stroke-linejoin: round; stroke-linecap: round; }
+.foot use { fill: var(--ink); }
+.trail .hit { stroke: transparent; stroke-width: 26px; fill: none; pointer-events: stroke; cursor: help; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.banner { opacity: 0; transition: opacity .35s; pointer-events: none; }
+.banner.show, .names .banner { opacity: 1; }
+.banner rect { fill: var(--scrap); stroke: var(--ink); stroke-width: .3; }
+.banner text { font: 2.9px var(--label); fill: var(--ink); }
+.ct { font: 8.5px var(--display); fill: var(--ink); }
+.ct2 { font: 5.6px var(--label); fill: var(--ink); letter-spacing: .6px; }
+.cs { font: italic 3.2px var(--text); fill: var(--ink); }
+
+/* tooltip: a torn scrap of parchment */
+#tip { position: fixed; z-index: 5; max-width: min(280px, 80vw); padding: 10px 14px 11px; pointer-events: none; opacity: 0; transform: translateY(4px);
+  transition: opacity .2s, transform .2s; color: var(--ink); background: var(--scrap); border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  clip-path: polygon(0 4%, 6% 0, 40% 3%, 72% 0, 100% 3%, 98% 52%, 100% 97%, 64% 100%, 30% 97%, 3% 100%, 0 55%); }
+#tip.show { opacity: 1; transform: none; }
+#tip b { display: block; font: 16px/1.2 var(--label); letter-spacing: .03em; margin-bottom: 3px; }
+#tip span { font: italic 16px/1.3 var(--text); }
+@media (max-width: 640px) { .zoombar { right: 6px; bottom: 6px; gap: 4px; } .zoombar button { width: 30px; height: 30px; font-size: 17px; } .oath label { font-size: 15px; } #oathInput { font-size: 20px; } button { font-size: 14px; padding: 9px 12px; } }
+@media (prefers-reduced-motion: reduce) { .panel, .panels, .stage, .cover .ink, #tip, .banner, .reply span { transition: none !important; animation: none !important; opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <div class="sheet closed" id="sheet">
+      <div id="map" aria-label="The Marauder’s Map of Rivne">
+        <div class="zoombar" id="zoombar" hidden>
+          <button type="button" id="zin" aria-label="Zoom in">+</button>
+          <button type="button" id="zout" aria-label="Zoom out">−</button>
+          <button type="button" id="zfit" class="fit" aria-label="Show the whole map">ALL</button>
+        </div>
+      </div>
+      <div class="panels" id="panels" aria-hidden="true">
+        <div class="panel l"><div class="face front"></div><div class="face back"></div></div>
+        <div class="panel c"><div class="face front"></div><div class="face back"></div></div>
+        <div class="panel r"><div class="face front"></div>
+          <div class="face back cover" id="cover">
+            <div class="ink small">Messrs Moony, Wormtail,<br>Padfoot &amp; Prongs</div>
+            <div class="ink small">are proud to present</div>
+            <div class="ink big">The Marauder’s Map</div>
+            <div class="ink sub">OF RIVNE</div>
+            <div class="reply gone" id="reply" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <form class="oath" id="oathForm" autocomplete="off">
+      <label for="oathInput">Tap the parchment with your wand and say the words</label>
+      <input id="oathInput" name="oath" placeholder="I solemnly swear…" spellcheck="false" autocapitalize="off">
+      <button type="submit">Say it</button>
+      <button type="button" class="ghost" id="whisper">Whisper it for me</button>
+    </form>
+    <div class="controls" id="openControls" hidden>
+      <button type="button" class="ghost" id="names">Show all names</button>
+      <button type="button" id="managed">Mischief managed</button>
+    </div>
+  </div>
+  <p class="hint" id="hint" hidden>Zoom in (scroll, pinch or +) and more appears: sketches, small places, street names. Hover over footprints, or tap them, to see who left them.</p>
+</div>
+<div id="tip" role="status"><b></b><span></span></div>
+
+<script>
+(() => {
+const OATH = 'i solemnly swear that i am up to no good';
+const REPLIES = [
+  'Mr Moony presents his compliments to the reader and begs her to say the words properly.',
+  'Mr Padfoot would like to register his astonishment that anyone could get it so wrong.',
+  'Mr Prongs agrees with Mr Padfoot, and would like to add that this is not a search engine.',
+  'Mr Wormtail suggests the reader tries again. Quietly. Mischievously.'
+];
+// name label per place: [first zoom level, anchor s(tart)/e(nd)/m(iddle), dx, dy, icon]
+const WEB = {
+  'Music & Drama Theatre': [2, 'e', -2, 1, 'theatre'], 'Lebedynka: Swan Lake': [1, 'e', -2, 1.2, 'swan'], 'Hydropark': [1, 'e', -2, 1.2, 'broom'],
+  'Amber Museum': [2, 'e', -2, 1, 'gem'], 'HOGSMEADE': [1, 'm', 0, -7], 'Three Elephants pub': [3, 's', 2, -.5, 'mug'],
+  'Lviv Chocolate Workshop': [3, 'e', -2, 1.2, 'choc'], 'Rivne Confectionery Factory': [2, 'e', -2, 1, 'sweet'], 'Zlata Plaza': [3, 's', 2, .6, 'bag'],
+  'Regional Library': [3, 's', 2, 1.4, 'book'], 'Rechovyi Market': [2, 'e', -2, 1, 'market'], '“Hogwarts” café': [2, 's', 2, 1.2, 'tower'],
+  'Grabnyk Park': [1, 's', 2, -1.2, 'willow'], 'Pokrovsky Cathedral': [2, 's', 2, 1, 'domes'], '“I ❤ Rivne” sign': [3, 's', 2, 1.6, 'heart'],
+  'Shevchenko Park': [2, 's', 2, 1, 'tree'], 'Rivne Zoo': [1, 'e', -2, 4, 'elephant'], 'Rivne Station': [1, 'e', -2, 0, 'station'],
+  'The Gate of Rivne': [1, 's', 2, 4, 'arch'], 'Durmstrang Longship “Freya”': [1, 'e', -2, 1, 'ship'], 'Nova Poshta No. 18, 9B Stelmakha St': [1, 's', 2, 4.5, 'parcel'],
+  'SIZO No. 1': [1, 'e', -2, 1, 'bars'], 'Central City Hospital': [1, 's', 2, 1.2, 'potion'],
+};
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+const stage = $('#stage'), sheet = $('#sheet'), mapEl = $('#map'), cover = $('#cover'), reply = $('#reply'), tip = $('#tip');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let DATA = null, SVG = null, state = 'closed', replyN = 0, rafs = [], replyTimer = 0;
+const V = { x: 0, y: 0, k: 1 };
+const scaled = [], trails = [];
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- layout: the folded card fills a phone screen, then shrinks as it opens ----------
+let geo = { W: 0, H: 0, cs: 1 };
+function layout() {
+  const availW = stage.clientWidth, reserve = innerWidth < 700 ? 175 : 190;
+  const availH = Math.max(240, innerHeight - reserve);
+  const W = Math.min(availW, availH * 297 / 210, 1400), H = W * 210 / 297;
+  const cs = Math.max(1, Math.min(availH / H, availW * .94 / (W / 3), 3.2));
+  geo = { W, H, cs };
+  Object.assign(sheet.style, { width: W + 'px', height: H + 'px', left: (availW - W) / 2 + 'px' });
+  document.documentElement.style.setProperty('--cardW', (W / 3) + 'px');
+  document.documentElement.style.setProperty('--cs', cs);
+  stage.style.height = (sheet.classList.contains('closed') ? H * cs : H) + 'px';
+}
+function layoutNow() {   // no animation for layout changes: only the oath and "Mischief managed" animate
+  const panels = $('#panels'); stage.style.transition = panels.style.transition = 'none'; layout();
+  requestAnimationFrame(() => requestAnimationFrame(() => { stage.style.transition = panels.style.transition = ''; }));
+}
+addEventListener('resize', layoutNow);
+
+// ---------- icons: small ink sketches that replace the dot when you zoom in ----------
+const ICONS = {
+  book: '<path d="M-4.2 -2.6 Q-2 -3.6 0 -2.4 Q2 -3.6 4.2 -2.6 V3 Q2 2 0 3.2 Q-2 2 -4.2 3 Z" fill="#efe0bb"/><path d="M0 -2.4 V3.2 M-3.4 -1.4 Q-1.8 -2 -.7 -1.3 M-3.4 0 Q-1.8 -.6 -.7 .1 M.7 -1.3 Q1.8 -2 3.4 -1.4 M.7 .1 Q1.8 -.6 3.4 0" fill="none"/>',
+  market: '<path d="M-4 -1 V4 M4 -1 V4 M-4.6 1.8 H4.6" fill="none"/><path d="M-4.6 -1 L-3.8 -3.6 H3.8 L4.6 -1 Z" fill="#efe0bb"/><path d="M-4.6 -1 q.77 1.1 1.53 0 q.77 1.1 1.53 0 q.77 1.1 1.53 0 q.77 1.1 1.53 0 q.77 1.1 1.53 0 q.77 1.1 1.53 0 M-2.3 -3.6 L-2.7 -1 M0 -3.6 V-1 M2.3 -3.6 L2.7 -1" fill="none"/><path d="M.9 -.2 V1.5 Q.9 2.7 2.1 2.7 H2.9 Q3.4 2.7 3.4 2.1 Q3.4 1.5 2.7 1.5 H2 V-.2 Z" fill="#8e1b14"/>',
+  theatre: '<path d="M-4.6 -1.6 L0 -4.3 L4.6 -1.6 Z" fill="#efe0bb"/><rect x="-4.6" y="-1.6" width="9.2" height=".9" fill="#efe0bb"/><path d="M-3.4 -.7 V3.3 M-1.15 -.7 V3.3 M1.15 -.7 V3.3 M3.4 -.7 V3.3 M-4.9 3.6 H4.9" fill="none"/>',
+  station: '<path d="M-4.5 3.6 V-.6 L0 -3.4 L4.5 -.6 V3.6 Z" fill="#efe0bb"/><circle cx="0" cy="-.6" r="1.15" fill="#efe0bb"/><path d="M0 -.6 V-1.4 M0 -.6 H.6 M-1 3.6 V1.4 H1 V3.6" fill="none"/>',
+  domes: '<path d="M-3.6 4 V.2 H3.6 V4 Z" fill="#efe0bb"/><path d="M0 -4.8 V-3.9 M0 -3.9 Q1.7 -2.6 1.2 -1.2 H-1.2 Q-1.7 -2.6 0 -3.9 Z M-2.6 -2 Q-1.5 -1.2 -1.8 .2 H-3.4 Q-3.7 -1.2 -2.6 -2 Z M2.6 -2 Q3.7 -1.2 3.4 .2 H1.8 Q1.5 -1.2 2.6 -2 Z" fill="#c9a04c"/><path d="M-1.2 -1.2 V.2 M1.2 -1.2 V.2 M-.7 4 V2 Q0 1.2 .7 2 V4" fill="none"/>',
+  swan: '<path d="M-4.5 2.9 Q-2 2.3 0 2.9 T4.5 2.9" fill="none"/><path d="M-3.6 1.4 Q-1 3.4 2.9 1.8 Q3.6 .3 2.2 .6 Q0 1.1 -1.2 .1 Q-2.6 .4 -3.6 1.4 Z" fill="#f6efdf"/><path d="M2.3 .7 Q2.8 -2.8 1.3 -3.1 Q.5 -3.2 .3 -2.5" fill="none"/><path d="M.3 -2.5 L-.6 -2.2 L.3 -2.1" fill="#d79b3c"/>',
+  ship: '<path d="M0 .9 V-4.2" fill="none"/><rect x="-2.1" y="-3.8" width="4.2" height="3.4" fill="#efe0bb"/><path d="M-2.1 -2.7 H2.1 M-2.1 -1.6 H2.1" stroke="#8e1b14" fill="none"/><path d="M-4.7 .5 Q0 3.6 4.7 .5 L3.8 .5 Q0 2.2 -3.8 .5 Z" fill="#5b3a1e"/><path d="M-4.7 .5 Q-5.2 -1.4 -3.9 -1.6 M4.7 .5 Q5.1 -.9 4.2 -1.3" fill="none"/>',
+  parcel: '<path d="M-3.6 -1 L0 -2.8 L3.6 -1 L3.6 2.8 L0 4.5 L-3.6 2.8 Z" fill="#d8b27a"/><path d="M-3.6 -1 L0 .8 L3.6 -1 M0 .8 V4.5" fill="none"/><path d="M-1.8 -1.9 L1.8 -.1 M1.8 1.9 V3.6" stroke="#8e1b14" fill="none"/>',
+  bars: '<rect x="-3.6" y="-3.6" width="7.2" height="7.2" fill="#5b3a1e"/><rect x="-2.8" y="-2.8" width="5.6" height="5.6" fill="#efe0bb"/><path d="M-1.4 -2.8 V2.8 M0 -2.8 V2.8 M1.4 -2.8 V2.8" stroke-width=".7" fill="none"/>',
+  elephant: '<ellipse cx=".8" cy=".4" rx="3" ry="2" fill="#b9ad9a"/><circle cx="-2.3" cy="-.7" r="1.6" fill="#b9ad9a"/><path d="M-3.8 -.4 Q-4.6 1.6 -3.7 2.9 M-1.2 2 V3.8 M.4 2.2 V3.8 M2.2 2.1 V3.8 M3.4 1.6 V3.8 M3.8 -.3 Q4.6 .2 4.4 1" fill="none"/><circle cx="-2.6" cy="-1.1" r=".22" fill="#2a180a"/>',
+  potion: '<rect x="-1" y="-4.6" width="2" height="1.2" fill="#a8764a"/><path d="M-1 -3.4 H1 V-2.2 Q3.3 -1 3.3 1.5 Q3.3 4 0 4 Q-3.3 4 -3.3 1.5 Q-3.3 -1 -1 -2.2 Z" fill="#efe0bb"/><path d="M-3.1 1.1 Q0 .3 3.1 1.1 Q3.2 3.8 0 3.8 Q-3.2 3.8 -3.1 1.1 Z" fill="#6f8f5a"/>',
+  gem: '<path d="M-2.5 -3.2 H2.5 L4 -.8 L0 3.8 L-4 -.8 Z" fill="#d79b3c"/><path d="M-4 -.8 H4 M-2.5 -3.2 L-1.1 -.8 L0 3.8 L1.1 -.8 L2.5 -3.2" fill="none"/>',
+  mug: '<rect x="-2.9" y="-1.5" width="4.6" height="5.3" rx=".4" fill="#d9a54a"/><path d="M1.7 -.3 Q4 -.3 4 1.3 Q4 2.8 1.7 2.6" fill="none"/><path d="M-3.2 -1.5 Q-2.7 -3.5 -1 -2.7 Q0 -3.9 1 -2.7 Q2.4 -3.1 2.1 -1.5 Z" fill="#f6efdf"/>',
+  choc: '<path d="M-3.6 -2.4 H3.6 V1.6 L2.4 2.4 H-3.6 Z" fill="#6b4126"/><path d="M-1.2 -2.4 V2.4 M1.2 -2.4 V2.4 M-3.6 0 H3.6" stroke="#9a6a45" fill="none"/>',
+  sweet: '<ellipse cx="0" cy="0" rx="2.1" ry="1.6" fill="#c8452d"/><path d="M-2 0 L-4.4 -1.8 L-4 0 L-4.4 1.8 Z M2 0 L4.4 -1.8 L4 0 L4.4 1.8 Z" fill="#efe0bb"/><path d="M-.9 -1.3 L.4 1.4 M.6 -1.4 L1.6 .9" stroke="#efe0bb" fill="none"/>',
+  bag: '<path d="M-3 -1 H3 L3.6 4 H-3.6 Z" fill="#efe0bb"/><path d="M-1.5 -1 Q-1.5 -3.7 0 -3.7 Q1.5 -3.7 1.5 -1" fill="none"/><path d="M-1.4 1.4 H1.4" stroke="#c9a04c" fill="none"/>',
+  tower: '<path d="M-2.4 4 V-1.8 H-3 V-3.7 H-2 V-2.9 H-1 V-3.7 H1 V-2.9 H2 V-3.7 H3 V-1.8 H2.4 V4 Z" fill="#efe0bb"/><path d="M-1 4 V1.6 Q0 .6 1 1.6 V4 M-1 1.6 L1 4 M1 1.6 L-1 4" fill="none"/>',
+  broom: '<path d="M-3.9 3.9 L2.4 -2.4" fill="none"/><path d="M-4.7 4.7 L-3.2 1.6 L-1.6 3.2 Z" fill="#c9a04c"/><path d="M3.4 4.6 V-.4" fill="none"/><circle cx="3.4" cy="-1.9" r="1.4" fill="none"/>',
+  willow: '<path d="M0 4.2 V-.6 M0 -.6 Q-3.2 -3.4 -4.2 1.8 M0 -.6 Q-1.6 -3.8 -2.3 2.4 M0 -.6 Q1.6 -3.8 2.3 2.4 M0 -.6 Q3.2 -3.4 4.2 1.8 M0 -.6 Q0 -4.2 -.3 -4.3" fill="none" stroke="#4e6b3a"/>',
+  arch: '<path d="M-4 4 V-1 Q-4 -4.2 0 -4.2 Q4 -4.2 4 -1 V4 H2.4 V-.6 Q2.4 -2.5 0 -2.5 Q-2.4 -2.5 -2.4 -.6 V4 Z" fill="#efe0bb"/>',
+  heart: '<path d="M0 3.6 Q-4.4 .4 -3.6 -1.9 Q-2.8 -3.8 0 -1.9 Q2.8 -3.8 3.6 -1.9 Q4.4 .4 0 3.6 Z" fill="#8e1b14"/>',
+  tree: '<path d="M0 4 V.4" fill="none"/><circle cx="0" cy="-1.3" r="2.8" fill="#7b8f5a"/><circle cx="-1.6" cy=".2" r="1.6" fill="#6a7f4c"/><circle cx="1.6" cy=".1" r="1.7" fill="#6a7f4c"/>',
+};
+
+// ---------- build the map SVG once ----------
+function buildMap(d) {
+  const svg = el('svg', { viewBox: `0 0 ${d.W} ${d.H}`, role: 'img', 'aria-label': 'Map of Rivne' });
+  const defs = el('defs', {}, svg);
+  defs.innerHTML = `
+    <pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="1.6" stroke="#5b3a1e" stroke-width=".22" opacity=".55"/></pattern>
+    <pattern id="dots" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".18" fill="#5b3a1e" opacity=".5"/></pattern>
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
+    <mask id="inkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${d.W}" height="${d.H}"><rect width="${d.W}" height="${d.H}" fill="black"/><g id="blots" fill="white" filter="url(#rough)"></g></mask>
+    <clipPath id="clip"><rect x="${d.M}" y="${d.M}" width="${d.W - 2 * d.M}" height="${d.H - 2 * d.M}"/></clipPath>
+    <symbol id="f-boots" viewBox="-1 -1.5 2 3" overflow="visible"><ellipse cx="0" cy="-.35" rx=".55" ry=".95"/><ellipse cx="0" cy=".85" rx=".42" ry=".38"/></symbol>
+    <symbol id="f-paws" viewBox="-1 -1 2 2" overflow="visible"><ellipse cx="0" cy=".3" rx=".5" ry=".42"/><circle cx="-.52" cy="-.32" r=".2"/><circle cx="-.18" cy="-.62" r=".2"/><circle cx=".18" cy="-.62" r=".2"/><circle cx=".52" cy="-.32" r=".2"/></symbol>
+    <symbol id="f-talons" viewBox="-1 -1 2 2" overflow="visible"><path d="M0 .7 L-.6 -.6 M0 .7 L0 -.85 M0 .7 L.6 -.6 M0 .7 L0 1.1" stroke="#2a180a" stroke-width=".22" stroke-linecap="round" fill="none"/></symbol>` +
+    Object.entries(ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="-5 -5 10 10" overflow="visible">${v}</symbol>`).join('');
+  const ink = el('g', { id: 'ink' }, svg);
+  const body = el('g', { 'clip-path': 'url(#clip)' }, ink);
+  const layer = (key, attrs) => { const g = el('g', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...attrs }, body); g.innerHTML = (d.layers[key] || []).map((p) => `<path d="${p}"/>`).join(''); return g; };
+  layer('park', { fill: 'url(#dots)', stroke: '#5b3a1e', 'stroke-width': .25, 'stroke-dasharray': '1 .7' });
+  layer('water', { fill: 'url(#hatch)', stroke: '#4a2e16', 'stroke-width': .35 });
+  layer('minor', { fill: 'none', stroke: '#6b4a2a', 'stroke-width': .14, opacity: .75 });
+  layer('river', { fill: 'none', stroke: '#4a2e16', 'stroke-width': 1.1 });
+  layer('river', { fill: 'none', stroke: '#ead9b2', 'stroke-width': .55 });
+  layer('stream', { fill: 'none', stroke: '#4a2e16', 'stroke-width': .3, 'stroke-dasharray': '1.4 .6' });
+  layer('tertiary', { fill: 'none', stroke: '#5b3a1e', 'stroke-width': .28 });
+  layer('secondary', { fill: 'none', stroke: '#4a2e16', 'stroke-width': .5 });
+  layer('primary', { fill: 'none', stroke: '#3a2210', 'stroke-width': .85 });
+  layer('rail', { fill: 'none', stroke: '#3a2210', 'stroke-width': .9, 'stroke-dasharray': '.35 1.3' });
+  layer('rail', { fill: 'none', stroke: '#3a2210', 'stroke-width': .25 });
+
+  // labels that keep their size on screen while the map zooms (registered in `scaled`)
+  const fixedG = (x, y, rot, parent, cls) => { const g = el('g', cls ? { class: cls } : {}, parent); scaled.push({ el: g, x, y, rot }); return g; };
+  const streetsG = el('g', {}, body);
+  for (const s of d.streets) { const g = fixedG(s.x, s.y, s.rot, streetsG, 'street'); const t = el('text', { 'text-anchor': 'middle', y: -.6 }, g); t.textContent = s.text; }
+  for (const l of d.labels) { const g = fixedG(l.x, l.y, l.rot, body); const t = el('text', { class: 'lbl' }, g); t.textContent = l.text; }
+
+  // places
+  const placesG = el('g', {}, body);
+  for (const p of d.places) {
+    const [z, anchor, dx, dy, icon] = WEB[p.title] || [2, 's', 2, 1];
+    const g = el('g', { class: `place d${Math.max(2, z)}`, tabindex: 0 }, placesG);
+    const f = fixedG(p.x, p.y, 0, g);
+    if (p.region) { const t = el('text', { x: dx, y: dy, class: 'rg', 'text-anchor': 'middle' }, f); t.textContent = p.title; }
+    else {
+      el('circle', { r: 1, class: 'dot' }, f);
+      el('circle', { r: 3, class: 'hit' }, f);
+      if (icon) el('use', { href: '#i-' + icon, x: -4.3, y: -4.3, width: 8.6, height: 8.6, class: 'icon' }, f);
+      const lab = el('g', { class: `lab l${z} ${anchor}` }, f);
+      const ta = anchor === 'e' ? 'end' : anchor === 'm' ? 'middle' : 'start';
+      const t = el('text', { x: dx, y: dy, class: 'pt', 'text-anchor': ta }, lab); t.textContent = p.title;
+      const w = p.title.length * 1.95 + 2;
+      el('rect', { x: anchor === 'e' ? dx - w : dx - 1, y: dy - 3.2, width: w, height: 4.2, class: 'hit' }, lab);
+    }
+    hoverable(g, p.title === 'HOGSMEADE' ? 'Hogsmeade' : p.title, p.note);
+  }
+
+  // footprints
+  const trailsG = el('g', { id: 'trails' }, body);
+  d.trails.forEach((t) => trails.push(makeTrail(t, trailsG)));
+
+  // cartouche, Klevan arrow, compass, frame (these zoom with the paper)
+  const deco = el('g', {}, ink);
+  deco.innerHTML = `
+    <g transform="translate(${d.W - d.M - 96},${d.M + 5})">
+      <rect width="92" height="40" rx="2" fill="#ecdcb6" stroke="#3a2210" stroke-width=".6"/>
+      <rect x="1.6" y="1.6" width="88.8" height="36.8" rx="1.5" fill="none" stroke="#3a2210" stroke-width=".25"/>
+      <text x="46" y="8.5" text-anchor="middle" class="cs">Messrs Moony, Wormtail, Padfoot &amp; Prongs</text>
+      <text x="46" y="13.2" text-anchor="middle" class="cs">are proud to present</text>
+      <text x="46" y="22.5" text-anchor="middle" class="ct">The Marauder’s Map</text>
+      <text x="46" y="30" text-anchor="middle" class="ct2">of RIVNE</text>
+      <text x="46" y="35.5" text-anchor="middle" class="cs">Rivne edition, for Miss D. Kharchuk</text>
+    </g>
+    <g transform="translate(${d.M + 4},${d.M + 32})">
+      <path d="M12 10 L2 0 M2 0 l1 4.2 M2 0 l4.2 1" stroke="#3a2210" stroke-width=".5" fill="none"/>
+      <text x="14" y="9" class="pt">To Klevan, 20 km north-west</text>
+      <text x="14" y="12.4" class="lbl" style="font-size:2.8px">Tunnel of Love. Not a Portkey. We checked.</text>
+    </g>
+    <g transform="translate(${d.M + 16},${d.H - d.M - 20})" stroke="#3a2210" fill="none" stroke-width=".35">
+      <circle r="9"/><circle r="7.2" stroke-dasharray=".6 .6"/>
+      <path d="M0 -11 L2 0 L0 11 L-2 0 Z" fill="#3a2210"/><path d="M-11 0 L0 2 L11 0 L0 -2 Z" fill="#ecdcb6"/>
+      <text y="-12.5" text-anchor="middle" class="pt" stroke="none">N</text>
+    </g>
+    <rect x="${d.M}" y="${d.M}" width="${d.W - 2 * d.M}" height="${d.H - 2 * d.M}" fill="none" stroke="#3a2210" stroke-width=".8"/>
+    <rect x="${d.M - 2}" y="${d.M - 2}" width="${d.W - 2 * d.M + 4}" height="${d.H - 2 * d.M + 4}" fill="none" stroke="#3a2210" stroke-width=".3"/>
+    <text x="${d.W - d.M}" y="${d.H - 3}" text-anchor="end" style="font:2.2px sans-serif;fill:#5b3a1e">Map data © OpenStreetMap contributors (ODbL)</text>`;
+  mapEl.insertBefore(svg, mapEl.firstChild);
+  for (const f of [1 / 3, 2 / 3]) { const c = document.createElement('div'); c.className = 'crease'; c.style.left = `calc(${f * 100}% - 1px)`; mapEl.appendChild(c); }
+  SVG = svg;
+  wireZoom(svg);
+  applyView();
+}
+
+// ---------- footprints ----------
+const KIND = { boots: ['f-boots', 1.45, 3.1], small: ['f-boots', 1.05, 2.4], big: ['f-boots', 1.9, 4.1], paws: ['f-paws', 1.4, 3.1], cat: ['f-paws', .95, 2.2], talons: ['f-talons', 1.3, 2.9] };
+function makeTrail(t, parent) {
+  const [sym, sc, step] = KIND[t.kind] || KIND.boots;
+  const g = el('g', { class: 'trail' }, parent);
+  const pts = t.pts, steps = [];
+  let carry = 0, n = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1);
+    for (let s = carry; s < len; s += step) {
+      const side = n++ % 2 ? 1 : -1, px = -Math.sin(ang) * .55 * sc * side, py = Math.cos(ang) * .55 * sc * side;
+      steps.push([x1 + (x2 - x1) * s / len + px, y1 + (y2 - y1) * s / len + py, ang * 180 / Math.PI + 90]);
+      carry = s + step - len;
+    }
+  }
+  el('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'hit' }, g);
+  const feet = el('g', { class: 'foot' }, g);
+  const uses = steps.map(() => el('use', { href: '#' + sym, x: -1 * sc, y: -1.5 * sc, width: 2 * sc, height: 3 * sc, opacity: 0 }, feet));
+  const banner = el('g', { class: 'banner' + (t.name === 'Daria Kharchuk' ? ' show' : '') }, g);
+  const w = t.name.length * 1.65 + 5;
+  el('rect', { x: -w / 2, y: -7.5, width: w, height: 4.8, rx: .6 }, banner);
+  const tx = el('text', { 'text-anchor': 'middle', y: -4 }, banner); tx.textContent = t.name;
+  hoverable(g, t.name === '???' ? 'Footprints, but nobody there' : t.name, t.note, () => banner.classList.add('show'), () => { if (t.name !== 'Daria Kharchuk') banner.classList.remove('show'); });
+  return { uses, banner, steps, head: -1, pause: 0, speed: 260 + (t.name.length % 5) * 40, last: 0, keep: Math.min(9, Math.max(5, uses.length - 1)) };
+}
+function placeFeet() {
+  const f = 1 / Math.sqrt(V.k);
+  for (const tr of trails) tr.uses.forEach((u, i) => { const [x, y, a] = tr.steps[i]; u.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${a.toFixed(1)}) scale(${f.toFixed(3)})`); });
+}
+function placeBanner(tr) {
+  const [x, y] = tr.steps[Math.max(0, Math.min(tr.steps.length - 1, tr.head))];
+  tr.banner.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${Math.pow(V.k, -.75).toFixed(4)})`);
+}
+function tick(now) {
+  for (const tr of trails) {
+    if (now < tr.pause || now - tr.last < tr.speed) continue;
+    tr.last = now; tr.head++;
+    if (tr.head >= tr.uses.length + tr.keep) { tr.head = -1; tr.pause = now + 1200 + Math.random() * 1800; tr.uses.forEach((u) => u.setAttribute('opacity', 0)); continue; }
+    tr.uses.forEach((u, i) => { const age = tr.head - i; u.setAttribute('opacity', age < 0 || age > tr.keep ? 0 : (1 - age / (tr.keep + 1)).toFixed(2)); });
+    placeBanner(tr);
+  }
+  if (state === 'open') rafs.push(requestAnimationFrame(tick));
+}
+function showAllSteps() { for (const tr of trails) { tr.uses.forEach((u) => u.setAttribute('opacity', .85)); tr.head = tr.steps.length - 1; placeBanner(tr); } }
+
+// ---------- zoom and pan (the viewBox moves; labels, banners and footprints keep a readable size) ----------
+function applyView() {
+  if (!SVG) return;
+  const { W, H } = DATA, w = W / V.k, h = H / V.k;
+  V.x = Math.max(0, Math.min(W - w, V.x)); V.y = Math.max(0, Math.min(H - h, V.y));
+  SVG.setAttribute('viewBox', `${V.x.toFixed(3)} ${V.y.toFixed(3)} ${w.toFixed(3)} ${h.toFixed(3)}`);
+  const s = Math.pow(V.k, -.75).toFixed(4);   // labels grow a little as you zoom in, much less than the map
+  for (const o of scaled) o.el.setAttribute('transform', `translate(${o.x},${o.y})${o.rot ? ` rotate(${o.rot})` : ''} scale(${s})`);
+  placeFeet(); trails.forEach((tr) => tr.head >= 0 && placeBanner(tr));
+  SVG.classList.toggle('z2', V.k >= 1.8); SVG.classList.toggle('z3', V.k >= 2.8);
+}
+let pending = false;
+const requestView = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; applyView(); }); };
+function toWorld(cx, cy) { const r = SVG.getBoundingClientRect(); return [V.x + (cx - r.left) / r.width * DATA.W / V.k, V.y + (cy - r.top) / r.height * DATA.H / V.k, r]; }
+function zoomAt(cx, cy, f) {
+  const [wx, wy, r] = toWorld(cx, cy), k = Math.max(1, Math.min(6, V.k * f));
+  V.x = wx - (cx - r.left) / r.width * DATA.W / k; V.y = wy - (cy - r.top) / r.height * DATA.H / k; V.k = k; requestView();
+}
+function animateTo(k, cx, cy) {   // smooth zoom for the buttons
+  const r = SVG.getBoundingClientRect(), from = V.k, t0 = performance.now(), px = cx ?? r.left + r.width / 2, py = cy ?? r.top + r.height / 2;
+  const step = (now) => { const p = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - p, 3); const target = from + (k - from) * e; zoomAt(px, py, target / V.k); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+let suppressClick = false;
+function wireZoom(svg) {
+  const pts = new Map(); let drag = null, pinch = null;
+  svg.addEventListener('wheel', (e) => { if (state !== 'open') return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018))); }, { passive: false });
+  svg.addEventListener('dblclick', (e) => { if (state === 'open') animateTo(Math.min(6, V.k * 2), e.clientX, e.clientY); });
+  svg.addEventListener('pointerdown', (e) => {
+    if (state !== 'open') return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y, moved: false, id: e.pointerId };
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k }; drag = null; }
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size === 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (pinch.k * d / pinch.d) / V.k); suppressClick = true; return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; svg.setPointerCapture(e.pointerId); svg.classList.add('dragging'); hideTip(); }
+    if (drag.moved) { const r = svg.getBoundingClientRect(); V.x = drag.vx - dx / r.width * DATA.W / V.k; V.y = drag.vy - dy / r.height * DATA.H / V.k; requestView(); }
+  });
+  const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (drag && drag.moved) suppressClick = true; if (!pts.size) { drag = null; svg.classList.remove('dragging'); } };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('click', (e) => { if (suppressClick) { e.stopPropagation(); e.preventDefault(); suppressClick = false; } }, true);
+  $('#zin').addEventListener('click', () => animateTo(Math.min(6, V.k * 1.6)));
+  $('#zout').addEventListener('click', () => animateTo(Math.max(1, V.k / 1.6)));
+  $('#zfit').addEventListener('click', () => animateTo(1));
+}
+
+// ---------- tooltip ----------
+let tipFor = null;
+function hoverable(node, title, note, on, off) {
+  const show = (e) => {
+    if (state !== 'open') return;
+    if (tipFor && tipFor !== node) tipFor.dispatchEvent(new Event('pointerleave'));
+    tipFor = node; tip.querySelector('b').textContent = title; tip.querySelector('span').textContent = note || '';
+    tip.querySelector('span').hidden = !note; moveTip(e); tip.classList.add('show'); node.classList.add('active'); on && on();
+  };
+  const hide = () => { if (tipFor !== node) return; tip.classList.remove('show'); node.classList.remove('active'); tipFor = null; off && off(); };
+  node.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(e); });
+  node.addEventListener('pointermove', (e) => { if (tipFor === node) moveTip(e); });
+  node.addEventListener('pointerleave', (e) => { if (!e.pointerType || e.pointerType === 'mouse') hide(); });
+  node.addEventListener('click', (e) => { e.stopPropagation(); if (tipFor === node && e.pointerType !== 'mouse') hide(); else show(e); });
+  node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); show({ clientX: r.left + r.width / 2, clientY: r.top }); });
+  node.addEventListener('blur', hide);
+}
+function hideTip() { if (tipFor) tipFor.dispatchEvent(new Event('pointerleave')); }
+function moveTip(e) {
+  if (!e || e.clientX == null) return;
+  const w = tip.offsetWidth || 220, h = tip.offsetHeight || 60;
+  let x = e.clientX + 14, y = e.clientY - h - 12;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y < 8) y = e.clientY + 18;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = y + 'px';
+}
+document.addEventListener('click', hideTip);
+
+// ---------- ink spreading from the centre ----------
+function spreadInk(dir = 1) {
+  return new Promise((resolve) => {
+    const blots = SVG.querySelector('#blots'), ink = SVG.querySelector('#ink');
+    if (reduced) { ink.removeAttribute('mask'); return resolve(); }
+    ink.setAttribute('mask', 'url(#inkMask)');
+    if (!blots.children.length) {
+      const cx = DATA.W / 2, cy = DATA.H / 2;
+      for (let i = 0; i < 26; i++) {
+        const a = i * 2.4, r = i === 0 ? 0 : 30 + (i % 5) * 18;
+        el('circle', { cx: cx + Math.cos(a) * r * 1.3, cy: cy + Math.sin(a) * r * .8, r: 0, 'data-delay': i === 0 ? 0 : (r / 120) + Math.random() * .25, 'data-max': 70 + Math.random() * 40 }, blots);
+      }
+    }
+    const t0 = performance.now(), dur = 3200, circles = [...blots.children];
+    const frame = (now) => {
+      let k = Math.min(1, (now - t0) / dur); if (dir < 0) k = 1 - k;
+      for (const c of circles) { const d = +c.dataset.delay, m = +c.dataset.max, p = Math.max(0, Math.min(1, (k * 1.5 - d) / .8)); c.setAttribute('r', (m * (1 - Math.pow(1 - p, 2.2))).toFixed(1)); }
+      if ((dir > 0 && k < 1) || (dir < 0 && k > 0)) requestAnimationFrame(frame); else { if (dir > 0) ink.removeAttribute('mask'); resolve(); }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------- replies are written letter by letter, then fade after 10 s ----------
+function writeReply(text) {
+  clearTimeout(replyTimer);
+  reply.innerHTML = ''; reply.classList.remove('gone');
+  [...text].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.style.animationDelay = (i * 38) + 'ms'; reply.appendChild(s); });
+  replyTimer = setTimeout(clearReply, 10000);
+}
+function clearReply() { clearTimeout(replyTimer); reply.classList.add('gone'); }
+
+// ---------- the sequence ----------
+async function open() {
+  if (state !== 'closed') return;
+  state = 'opening'; clearReply(); $('#oathForm').hidden = true;
+  cover.classList.add('inked');
+  await wait(reduced ? 0 : 6200);                      // the title stays on the cover for a good while
+  V.k = 1; V.x = 0; V.y = 0; applyView();
+  sheet.classList.remove('closed');                     // the flaps swing open and the card settles to full size
+  stage.style.height = geo.H + 'px';
+  await wait(reduced ? 0 : 1500);
+  SVG.querySelector('#ink').setAttribute('mask', 'url(#inkMask)');
+  mapEl.classList.add('on'); $('#panels').style.visibility = 'hidden';
+  await spreadInk(1);
+  state = 'open'; $('#openControls').hidden = false; $('#hint').hidden = false; $('#zoombar').hidden = false;
+  if (reduced) showAllSteps(); else rafs.push(requestAnimationFrame(tick));
+}
+async function close() {
+  if (state !== 'open') return;
+  state = 'closing'; rafs.forEach(cancelAnimationFrame); rafs = []; hideTip();
+  $('#openControls').hidden = true; $('#hint').hidden = true; $('#zoombar').hidden = true;
+  for (const tr of trails) { tr.uses.forEach((u) => u.setAttribute('opacity', 0)); tr.head = -1; }
+  if (V.k > 1) { animateTo(1); await wait(320); }
+  await spreadInk(-1);
+  $('#panels').style.visibility = ''; mapEl.classList.remove('on');
+  sheet.classList.add('closed'); stage.style.height = geo.H * geo.cs + 'px';
+  await wait(reduced ? 0 : 1500);
+  cover.classList.remove('inked');
+  await wait(reduced ? 0 : 1000);
+  state = 'closed'; $('#oathForm').hidden = false; $('#oathInput').value = '';
+}
+const norm = (s) => s.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+$('#oathForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!DATA || state !== 'closed') return;
+  if (norm($('#oathInput').value) === OATH) open();
+  else writeReply(REPLIES[replyN++ % REPLIES.length]);
+});
+$('#whisper').addEventListener('click', async () => {
+  const inp = $('#oathInput'), words = 'I solemnly swear that I am up to no good';
+  inp.value = '';
+  for (const ch of words) { inp.value += ch; await wait(reduced ? 0 : 45); }
+  $('#oathForm').requestSubmit();
+});
+$('#managed').addEventListener('click', close);
+$('#names').addEventListener('click', () => { const on = SVG.querySelector('#trails').classList.toggle('names'); $('#names').textContent = on ? 'Hide names' : 'Show all names'; });
+
+layoutNow();
+fetch('map.json').then((r) => r.json()).then((d) => { DATA = d; buildMap(d); }).catch(() => {
+  $('.oath label').textContent = 'The map could not be loaded. Reload the page to try again.';
+});
+})();
+</script>
+</body>
+</html>
